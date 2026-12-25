@@ -1,24 +1,52 @@
-### Installing
-Clone the Repository:
-* git clone https://github.com/Tariq78668/M-lnlycke-Test.git
+# Mölnlycke test
 
-Run the Solution:
-* Navigate to the project directory Task
-* Open the Visual Studio solution file: start task.sln
-* Build and run the solution in Visual Studio.
-* Open Task Frontend in Visual Studio Code or Visual Studio
-  
-Install Dependencies:
-* In Visual Studio Code or Visual Studio terminal, run:
-* npm install
-* Start Angular Application:
-* npm start
-* This will launch the Angular application.
+A product list: an ASP.NET Core API (`Task`) and an Angular website (`task-frontend`) that shows what the API returns.
 
-Access the Application:
+## What you need
 
-* Open your browser and visit http://localhost:4200 to view the running application.
+- [.NET 10 SDK](https://dotnet.microsoft.com/download)
+- [Node.js](https://nodejs.org) 22.22, 24.15, 26 or newer
 
-Notes
-* Make sure you have Node.js installed for npm commands.
-* Ensure that you have the necessary dependencies for both the backend (Visual Studio) and frontend (Angular) parts of the project.
+## Run it
+
+Start the API in one terminal:
+
+```
+dotnet run --project Task/Task/TaskAPI.csproj
+```
+
+Start the website in a second terminal:
+
+```
+cd task-frontend
+npm install
+npm start
+```
+
+Then open http://localhost:4200.
+
+The API runs on http://localhost:5249. To see only its data, open http://localhost:5249/Product/GetProducts.
+
+## Test it
+
+```
+dotnet test Task/Task.sln
+```
+
+```
+cd task-frontend
+npm test
+```
+
+## Settings
+
+- `Task/Task/appsettings.json`: `AllowedOrigins` lists the websites that may call the API from a browser.
+- `task-frontend/src/environments/environment.ts`: where the website finds the API.
+
+## Layout
+
+- `Task/Task`: the API, with the sample products in `data.json`
+- `Task/TaskServices`: business logic
+- `Task/TaskRepository`: database access (kept in memory)
+- `Task/TaskTest`: tests for the API
+- `task-frontend`: the Angular website

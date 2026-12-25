@@ -11,7 +11,7 @@ namespace TaskRepository.Repositories.Implementations
 
         public async Task<List<Product>> GetAllProducts()
         {
-            return await _context.Products.ToListAsync();
+            return await _context.Products.AsNoTracking().ToListAsync();
         }
     }
 }
