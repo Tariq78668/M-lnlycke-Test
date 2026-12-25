@@ -1,55 +1,57 @@
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { of, throwError } from 'rxjs';
+import { Product } from './product.model';
 import { ProductComponent } from './product.component';
 import { ProductService } from './product.service';
-import { of } from 'rxjs';
-import { Product } from './product.model';
+
+const products: Product[] = [
+  { id: 1, name: 'Product 1', image: 'one.jpg', description: 'First' },
+  { id: 2, name: 'Product 2', image: 'two.jpg', description: 'Second' },
+];
 
 describe('ProductComponent', () => {
+  const getProducts = vi.fn<ProductService['getProducts']>();
   let fixture: ComponentFixture<ProductComponent>;
-  let component: ProductComponent;
-  let productService: jasmine.SpyObj<ProductService>;
+
+  const text = () => (fixture.nativeElement as HTMLElement).textContent;
+
+  async function render(): Promise<void> {
+    fixture = TestBed.createComponent(ProductComponent);
+    await fixture.whenStable();
+  }
 
   beforeEach(() => {
-    const productServiceSpy = jasmine.createSpyObj('ProductService', ['getProducts']);
-
+    getProducts.mockReset();
     TestBed.configureTestingModule({
-      declarations: [ProductComponent],
-      providers: [
-        { provide: ProductService, useValue: productServiceSpy },
-      ],
+      providers: [{ provide: ProductService, useValue: { getProducts } }],
     });
-
-    fixture = TestBed.createComponent(ProductComponent);
-    component = fixture.componentInstance;
-    productService = TestBed.inject(ProductService) as jasmine.SpyObj<ProductService>;
   });
 
-  it('should create the component', () => {
-    expect(component).toBeTruthy();
+  it('shows every product', async () => {
+    getProducts.mockReturnValue(of(products));
+    await render();
+
+    expect(fixture.nativeElement.querySelectorAll('.card').length).toBe(2);
+    expect(text()).toContain('Product 1');
+    expect(text()).toContain('Product 2');
   });
 
-  it('should fetch and display products', fakeAsync(() => {
-    const mockProducts = [
-      { id: 1, name: 'Product 1', },
-      { id: 2, name: 'Product 2' },
-    ] as Product[];
+  it('says so when there are no products', async () => {
+    getProducts.mockReturnValue(of([]));
+    await render();
 
-    productService.getProducts.and.returnValue(of(mockProducts));
+    expect(text()).toContain('There are no products yet.');
+  });
 
-    fixture.detectChanges();
+  it('explains a failed request and can try again', async () => {
+    getProducts.mockReturnValueOnce(throwError(() => new Error('offline')));
+    await render();
+    expect(text()).toContain('could not be loaded');
 
-    expect(component.products).toEqual(mockProducts);
+    getProducts.mockReturnValue(of(products));
+    fixture.nativeElement.querySelector('button').click();
+    await fixture.whenStable();
 
-    const element: HTMLElement = fixture.debugElement.nativeElement;
-    expect(element.textContent).toContain('Product 1');
-    expect(element.textContent).toContain('Product 2');
-  }));
-
-  it('should handle error when fetching products', fakeAsync(() => {
-    productService.getProducts.and.returnValue(of([]));
-    fixture.detectChanges();
-    tick();
-    expect(component.products).toEqual([]);
-  }));
+    expect(text()).toContain('Product 1');
+  });
 });
