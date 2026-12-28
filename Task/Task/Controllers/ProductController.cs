@@ -7,8 +7,8 @@ namespace TaskAPI.Controllers
     {
         private readonly IProductService _productService = productService;
 
-        //
-        // Get: //GetProducts
+        // GET: /Product/GetProducts
+        [HttpGet]
         public async Task<IActionResult> GetProducts()
         {
             return Ok(await _productService.GetProducts());

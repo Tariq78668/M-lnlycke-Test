@@ -1,5 +1,5 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using Newtonsoft.Json;
 using TaskRepository.Data;
 using TaskRepository.Entities;
 using TaskRepository.Repositories.Implementations;
@@ -21,33 +21,36 @@ namespace TaskAPI
             builder.Services.AddScoped<IProductRepository, ProductRepository>();
             builder.Services.AddScoped<IProductService, ProductService>();
 
-            builder.Services.AddCors(option =>
-            {
-                option.AddPolicy(name: "AllowAnyOrigin", policy => policy.AllowAnyOrigin());
-            });
+            // The websites that may call this API from a browser are listed in appsettings.json.
+            var allowedOrigins = builder.Configuration.GetSection("AllowedOrigins").Get<string[]>() ?? [];
+            builder.Services.AddCors(options =>
+                options.AddDefaultPolicy(policy => policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
 
             var app = builder.Build();
 
-            app.UseHttpsRedirection();
+            app.UseCors();
 
             app.MapControllerRoute(name: "default", pattern: "{controller=Product}/{action=GetProducts}");
 
-            app.UseCors("AllowAnyOrigin");
-
-            SeedData(app);
+            SeedData(app.Services);
 
             app.Run();
         }
 
-        public static void SeedData(WebApplication? app)
+        /// <summary>Fills the in-memory database with the products from data.json.</summary>
+        private static void SeedData(IServiceProvider services)
         {
-            using var scope = app?.Services.CreateScope();
-            var context = scope?.ServiceProvider.GetRequiredService<TaskContext>();
+            using var scope = services.CreateScope();
+            var context = scope.ServiceProvider.GetRequiredService<TaskContext>();
 
-            var json = File.ReadAllText(AppDomain.CurrentDomain.BaseDirectory + "data.json");
-            var products = JsonConvert.DeserializeObject<List<Product>>(json);
-            context?.Products.AddRange(products ?? []);
-            context?.SaveChanges();
+            if (context.Products.Any())
+            {
+                return;
+            }
+
+            var json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data.json"));
+            context.Products.AddRange(JsonSerializer.Deserialize<List<Product>>(json) ?? []);
+            context.SaveChanges();
         }
     }
 }

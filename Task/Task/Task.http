@@ -1,11 +1,6 @@
 @Task_HostAddress = http://localhost:5249
 
-GET {{Task_HostAddress}}/todos/
-Accept: application/json
-
-###
-
-GET {{Task_HostAddress}}/todos/1
+GET {{Task_HostAddress}}/Product/GetProducts
 Accept: application/json
 
 ###
